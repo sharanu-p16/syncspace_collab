@@ -1126,6 +1126,7 @@ export default function LandingPage({
   const [sec, setSec] = React.useState(-1)
   const [ind, setInd] = React.useState({ x: 0, w: 0 })
   const [stuck, setStuck] = React.useState(false)
+  const [demoError, setDemoError] = React.useState(false)
 
   const statement = STATEMENT.split(' ')
 
@@ -1589,6 +1590,65 @@ export default function LandingPage({
           </div>
         </section>
 
+        <section id="td-preview" className="td-preview">
+          <div className="td-wrap">
+            <p className="td-eyebrow td-mono" data-r="">
+              LIVE WORKSPACE PREVIEW
+            </p>
+            <h2
+              className="td-h2 td-h2-preview"
+              data-r=""
+              style={{ '--d': '0.08s' }}
+            >
+              Chat, Kanban, and File Vault in one flow.
+            </h2>
+            <div
+              className="td-browser"
+              data-r=""
+              style={{ '--d': '0.14s' }}
+            >
+              <div className="td-browser-bar">
+                <div className="td-browser-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <span className="td-browser-url td-mono">
+                  syncspace.app/workspace/engineering
+                </span>
+                <span className="td-browser-status td-mono">
+                  <i className="td-dot-live" />
+                  Live Demo
+                </span>
+              </div>
+              <div className="td-browser-body">
+                {demoError ? (
+                  <div className="td-demo-fallback">
+                    <span className="td-demo-fallback-pill td-mono">
+                      <i className="td-dot-live" />
+                      Realtime Workspace Active
+                    </span>
+                    <p className="td-demo-fallback-title">
+                      Team channels, Kanban workflow, and private Cloud File
+                      Vault running in sync.
+                    </p>
+                    <p className="td-demo-fallback-sub">
+                      PostgreSQL RLS · Supabase Realtime · Signed Storage URLs
+                    </p>
+                  </div>
+                ) : (
+                  <img
+                    src="/demo.gif"
+                    alt="SyncSpace live collaboration demo"
+                    className="w-full h-auto block"
+                    onError={() => setDemoError(true)}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="td-steps" className="td-steps">
           <div className="td-wrap">
             <p className="td-eyebrow td-mono" data-r="">
@@ -1870,7 +1930,7 @@ const CSS =
   '.td-strip svg{transition:transform .35s var(--td-ease)}' +
   '.td-nav{position:sticky;top:0;z-index:20;background:var(--td-page);transition:box-shadow .45s var(--td-ease);animation:td-fade .8s var(--td-ease) .1s both}' +
   '.td-nav.is-stuck{box-shadow:0 1px 0 var(--td-line2),0 18px 30px -26px rgba(60,30,10,.4)}' +
-  '.td-clients,.td-statement,.td-flow,.td-steps,.td-numbers,.td-faq,.td-cta-sec{scroll-margin-top:72px}' +
+  '.td-clients,.td-statement,.td-flow,.td-preview,.td-steps,.td-numbers,.td-faq,.td-cta-sec{scroll-margin-top:72px}' +
   '.td-nav-in{display:flex;align-items:center;gap:24px;height:72px}' +
   '.td-logo{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}' +
   '.td-logo .td-mark{color:var(--td-red)}' +
@@ -1970,9 +2030,21 @@ const CSS =
   '.td-statement::after{content:"";position:absolute;right:0;top:8%;bottom:8%;width:calc((100% - min(1120px,100% - 2 * var(--td-g))) / 2);background-image:radial-gradient(circle,var(--td-line2) 1px,transparent 1.6px);background-size:14px 14px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%);pointer-events:none}' +
   '.td-say{max-width:23em;font-size:clamp(26px,3.1vw,44px);line-height:1.18;letter-spacing:-.03em;font-weight:500}' +
   '.td-word{opacity:.16}' +
-  '.td-flow,.td-steps,.td-numbers,.td-faq{padding:clamp(56px,10vh,110px) 0 0}' +
+  '.td-flow,.td-preview,.td-steps,.td-numbers,.td-faq{padding:clamp(56px,10vh,110px) 0 0}' +
   '.td-eyebrow{color:var(--td-mute);font-size:10px}' +
   '.td-h2{margin-top:14px;max-width:16em;font-size:clamp(26px,2.9vw,40px);line-height:1.1;letter-spacing:-.03em;font-weight:500}' +
+  '.td-h2-preview{max-width:none}' +
+  '.td-browser{margin-top:32px;border:1px solid var(--td-line2);background:var(--td-card);box-shadow:0 30px 60px -30px rgba(60,30,10,.22)}' +
+  '.td-browser-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid var(--td-line);background:color-mix(in srgb,var(--td-page) 65%,var(--td-card))}' +
+  '.td-browser-dots{display:inline-flex;align-items:center;gap:6px}' +
+  '.td-browser-dots i{width:8px;height:8px;border-radius:50%;border:1px solid var(--td-line2);background:var(--td-page)}' +
+  '.td-browser-url{font-size:9.5px;color:var(--td-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.td-browser-status{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;color:var(--td-green);white-space:nowrap}' +
+  '.td-browser-body{background:var(--td-page)}' +
+  '.td-demo-fallback{padding:clamp(44px,8vw,84px) 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--td-card)}' +
+  '.td-demo-fallback-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--td-line2);background:var(--td-page);font-size:9.5px;color:var(--td-ink)}' +
+  '.td-demo-fallback-title{font-size:clamp(16px,1.8vw,22px);font-weight:500;letter-spacing:-.02em;color:var(--td-ink)}' +
+  '.td-demo-fallback-sub{font-size:12.5px;color:var(--td-mute)}' +
   '.td-root [data-r]{opacity:0;transform:translateY(22px);transition:opacity .9s var(--td-ease) var(--d,0s),transform 1s var(--td-ease) var(--d,0s)}' +
   '.td-root [data-r].is-in{opacity:1;transform:translateY(0)}' +
   '.td-panel{position:relative;margin-top:36px;border:1px solid var(--td-line2);background:color-mix(in srgb,var(--td-card) 45%,transparent)}' +
