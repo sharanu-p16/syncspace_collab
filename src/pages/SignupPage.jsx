@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, User } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  User,
+} from 'lucide-react'
 import AuthLayout from '../components/layout/AuthLayout'
 import { useAuth } from '../context/AuthContext'
 
@@ -13,6 +22,7 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [infoMsg, setInfoMsg] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -173,7 +183,7 @@ export default function SignupPage() {
             <Lock className="h-4 w-4 text-[var(--td-soft)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="signup-password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               required
               minLength={6}
               disabled={submitting}
@@ -183,8 +193,20 @@ export default function SignupPage() {
                 if (errorMsg) setErrorMsg('')
               }}
               placeholder="Minimum 6 characters"
-              className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[var(--td-page)]/50 border border-[color:var(--td-line2)] text-[var(--td-ink)] placeholder:text-[var(--td-soft)] focus:outline-none focus:border-[var(--td-red)] transition-colors disabled:opacity-60"
+              className="w-full pl-10 pr-11 py-2.5 text-sm bg-[var(--td-page)]/50 border border-[color:var(--td-line2)] text-[var(--td-ink)] placeholder:text-[var(--td-soft)] focus:outline-none focus:border-[var(--td-red)] transition-colors disabled:opacity-60"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-1.5 cursor-pointer text-[var(--td-mute)] hover:text-[var(--td-ink)] transition-colors"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
           </div>
         </div>
 

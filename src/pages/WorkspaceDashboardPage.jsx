@@ -6,6 +6,7 @@ import {
   Check,
   Columns3,
   Copy,
+  DoorOpen,
   FolderOpen,
   Hash,
   LogOut,
@@ -20,10 +21,12 @@ import { supabase } from '../lib/supabaseClient'
 import {
   cleanChannelName,
   getInitials,
+  leaveWorkspaceMembership,
   normaliseRole,
   sanitiseChannelSlug,
 } from '../lib/workspaceHelpers'
 import {
+  LeaveWorkspaceModal,
   ModalShell,
   RoleBadge,
   SyncSpaceMark,
@@ -38,6 +41,44 @@ const MODULE_ITEMS = [
   { key: 'vault', label: 'File Vault', icon: FolderOpen },
   { key: 'members', label: 'Members & Roles', icon: Users },
 ]
+
+async function fetchWorkspaceMembers(
+  workspaceId,
+  userId,
+  displayName,
+  displayEmail,
+) {
+  const { data, error } = await supabase
+    .from('workspace_members')
+    .select(
+      'id, user_id, role, joined_at, profile:profiles(id, full_name, email)',
+    )
+    .eq('workspace_id', workspaceId)
+    .order('joined_at', { ascending: true })
+
+  if (error) {
+    return { members: [], error: error.message || '' }
+  }
+
+  const members = (data || []).map((row) => {
+    const isSelf = row.user_id === userId
+    const name =
+      row.profile?.full_name?.trim() ||
+      (isSelf ? displayName : 'Workspace Member')
+    const email = row.profile?.email || (isSelf ? displayEmail : '')
+    return {
+      id: row.id,
+      user_id: row.user_id,
+      role: normaliseRole(row.role),
+      joined_at: row.joined_at,
+      name,
+      email,
+      initials: getInitials(name, email),
+    }
+  })
+
+  return { members, error: '' }
+}
 
 export default function WorkspaceDashboardPage() {
   const { workspaceId } = useParams()
@@ -81,6 +122,10 @@ export default function WorkspaceDashboardPage() {
   const [channelError, setChannelError] = useState('')
   const [creatingChannel, setCreatingChannel] = useState(false)
 
+  const [showLeaveModal, setShowLeaveModal] = useState(false)
+  const [leavingWorkspace, setLeavingWorkspace] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
+
   useEffect(() => {
     if (!mobileDrawerOpen) return undefined
     const onKeyDown = (event) => {
@@ -104,13 +149,12 @@ export default function WorkspaceDashboardPage() {
               .select('id, name, description, invite_code, created_by, created_at')
               .eq('id', workspaceId)
               .maybeSingle(),
-            supabase
-              .from('workspace_members')
-              .select(
-                'id, user_id, role, joined_at, profile:profiles(id, full_name, email)',
-              )
-              .eq('workspace_id', workspaceId)
-              .order('joined_at', { ascending: true }),
+            fetchWorkspaceMembers(
+              workspaceId,
+              userId,
+              displayName,
+              displayEmail,
+            ),
             supabase
               .from('channels')
               .select('id, workspace_id, name, description, created_by, created_at')
@@ -147,25 +191,8 @@ export default function WorkspaceDashboardPage() {
           return
         }
 
-        const mappedMembers = (membersRes.data || []).map((row) => {
-          const isSelf = row.user_id === userId
-          const name =
-            row.profile?.full_name?.trim() ||
-            (isSelf ? displayName : 'Workspace Member')
-          const email = row.profile?.email || (isSelf ? displayEmail : '')
-          return {
-            id: row.id,
-            user_id: row.user_id,
-            role: normaliseRole(row.role),
-            joined_at: row.joined_at,
-            name,
-            email,
-            initials: getInitials(name, email),
-          }
-        })
-
         const firstError =
-          membersRes.error?.message ||
+          membersRes.error ||
           channelsRes.error?.message ||
           tasksRes.error?.message ||
           filesRes.error?.message ||
@@ -174,7 +201,7 @@ export default function WorkspaceDashboardPage() {
         setDashboard({
           loadedId: workspaceId,
           workspace: wsRes.data,
-          members: mappedMembers,
+          members: membersRes.members,
           channels: channelsRes.data || [],
           tasks: tasksRes.data || [],
           files: filesRes.data || [],
@@ -196,10 +223,50 @@ export default function WorkspaceDashboardPage() {
     }
 
     loadAllWorkspaceData()
+
+    const membersChannel = supabase
+      .channel(`workspace-members-${workspaceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'workspace_members',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        async (payload) => {
+          if (!active) return
+
+          if (
+            payload.eventType === 'DELETE' &&
+            payload.old?.user_id === userId
+          ) {
+            navigate('/workspaces', { replace: true })
+            return
+          }
+
+          const { members: updatedMembers, error } =
+            await fetchWorkspaceMembers(
+              workspaceId,
+              userId,
+              displayName,
+              displayEmail,
+            )
+
+          if (!active || error) return
+          setDashboard((prev) => ({
+            ...prev,
+            members: updatedMembers,
+          }))
+        },
+      )
+      .subscribe()
+
     return () => {
       active = false
+      supabase.removeChannel(membersChannel)
     }
-  }, [workspaceId, userId, displayName, displayEmail])
+  }, [workspaceId, userId, displayName, displayEmail, navigate])
 
   const isLoading = Boolean(supabase && userId && dashboard.loadedId !== workspaceId)
 
@@ -375,6 +442,29 @@ export default function WorkspaceDashboardPage() {
   const handleSignOut = async () => {
     await signOut()
     navigate('/', { replace: true })
+  }
+
+  const handleConfirmLeaveWorkspace = async () => {
+    if (!supabase || !userId) return
+    setLeaveError('')
+    setLeavingWorkspace(true)
+    try {
+      const { error } = await leaveWorkspaceMembership(
+        supabase,
+        workspace.id,
+        userId,
+      )
+      if (error) {
+        setLeaveError(error.message || 'Unable to leave workspace.')
+        return
+      }
+      setShowLeaveModal(false)
+      navigate('/workspaces', { replace: true })
+    } catch {
+      setLeaveError('Unable to leave workspace right now.')
+    } finally {
+      setLeavingWorkspace(false)
+    }
   }
 
   const getHeaderMeta = () => {
@@ -625,6 +715,20 @@ export default function WorkspaceDashboardPage() {
           <RoleBadge role={currentRole} />
         </div>
 
+        {currentRole !== 'owner' && (
+          <button
+            type="button"
+            onClick={() => {
+              setLeaveError('')
+              setShowLeaveModal(true)
+            }}
+            className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 border border-[color:var(--td-red)] bg-[var(--td-card)] text-[10px] td-mono-label text-[var(--td-red-ink)] hover:bg-[var(--td-red)] hover:text-white transition-colors"
+          >
+            <DoorOpen className="h-3 w-3" />
+            Leave Workspace
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleSignOut}
@@ -739,8 +843,12 @@ export default function WorkspaceDashboardPage() {
               workspace={workspace}
               members={members}
               currentRole={currentRole}
+              currentUser={currentUser}
               onMembersChange={handleMembersChange}
-              onWorkspaceDeleted={() => navigate('/workspaces', { replace: true })}
+              onWorkspaceDeleted={() =>
+                navigate('/workspaces', { replace: true })
+              }
+              onWorkspaceLeft={() => navigate('/workspaces', { replace: true })}
             />
           )}
         </main>
@@ -825,6 +933,17 @@ export default function WorkspaceDashboardPage() {
             </div>
           </form>
         </ModalShell>
+      )}
+
+      {/* Leave Workspace Confirmation Modal (Sidebar Trigger) */}
+      {showLeaveModal && (
+        <LeaveWorkspaceModal
+          workspaceName={workspace.name}
+          leaving={leavingWorkspace}
+          errorMsg={leaveError}
+          onClose={() => setShowLeaveModal(false)}
+          onConfirm={handleConfirmLeaveWorkspace}
+        />
       )}
     </div>
   )

@@ -18,6 +18,7 @@ import {
   formatRole,
   formatShortDate,
   getInitials,
+  normaliseInviteCode,
 } from '../lib/workspaceHelpers'
 import {
   ModalShell,
@@ -195,8 +196,8 @@ export default function WorkspaceHubPage() {
     event.preventDefault()
     setJoinError('')
 
-    const trimmedCode = inviteInput.trim()
-    if (!trimmedCode) {
+    const formattedCode = normaliseInviteCode(inviteInput)
+    if (!formattedCode) {
       setJoinError('Please enter a workspace invite code.')
       return
     }
@@ -208,7 +209,7 @@ export default function WorkspaceHubPage() {
     setJoining(true)
     try {
       const { data, error } = await supabase.rpc('join_workspace_by_code', {
-        code_input: trimmedCode,
+        code_input: formattedCode,
       })
 
       if (error) {
@@ -227,7 +228,7 @@ export default function WorkspaceHubPage() {
 
       if (!joinedWorkspaceId) {
         const matched = refreshed.find(
-          (ws) => ws.inviteCode.toUpperCase() === trimmedCode.toUpperCase(),
+          (ws) => ws.inviteCode.toUpperCase() === formattedCode,
         )
         joinedWorkspaceId = matched?.id
       }
@@ -590,9 +591,21 @@ export default function WorkspaceHubPage() {
                   setInviteInput(e.target.value)
                   if (joinError) setJoinError('')
                 }}
-                placeholder="Enter invite code"
+                placeholder="SYNC-C9EC or C9EC"
                 className="w-full px-3.5 py-2.5 text-sm font-mono uppercase bg-[var(--td-page)]/50 border border-[color:var(--td-line2)] text-[var(--td-ink)] placeholder:text-[var(--td-soft)] focus:outline-none focus:border-[var(--td-red)] disabled:opacity-60"
               />
+              <p className="mt-2 text-xs text-[var(--td-mute)]">
+                Hyphen optional — e.g.{' '}
+                <span className="font-mono text-[var(--td-ink)]">
+                  SYNC-C9EC
+                </span>
+                ,{' '}
+                <span className="font-mono text-[var(--td-ink)]">
+                  SYNCC9EC
+                </span>
+                , or{' '}
+                <span className="font-mono text-[var(--td-ink)]">C9EC</span>.
+              </p>
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-3">

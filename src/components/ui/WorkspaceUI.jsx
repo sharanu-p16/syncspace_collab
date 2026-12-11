@@ -122,3 +122,55 @@ export function ModalShell({ eyebrow, title, onClose, children }) {
     </div>
   )
 }
+
+export function LeaveWorkspaceModal({
+  workspaceName,
+  leaving,
+  errorMsg,
+  onClose,
+  onConfirm,
+}) {
+  return (
+    <ModalShell
+      eyebrow="Membership"
+      title={`Leave "${workspaceName}"?`}
+      onClose={() => !leaving && onClose()}
+    >
+      <div className="space-y-4">
+        {errorMsg && (
+          <p
+            role="alert"
+            className="p-3 text-xs border border-[color:var(--td-red)] bg-[var(--td-peach)]/40 text-[var(--td-red-ink)]"
+          >
+            {errorMsg}
+          </p>
+        )}
+
+        <p className="text-sm text-[var(--td-mute)] leading-relaxed">
+          You will lose access to this workspace&apos;s channels, Kanban tasks,
+          and Cloud File Vault immediately unless an Owner or Admin shares an
+          invite code for you to rejoin.
+        </p>
+
+        <div className="pt-2 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={onClose}
+            className="px-4 py-2 text-xs td-mono-label border border-[color:var(--td-line2)] text-[var(--td-mute)] hover:text-[var(--td-ink)] disabled:opacity-60"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={onConfirm}
+            className="px-5 py-2 text-xs td-mono-label bg-[var(--td-red)] hover:bg-[var(--td-red-ink)] text-white transition-colors disabled:opacity-60"
+          >
+            {leaving ? 'Leaving...' : 'Confirm Leave'}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}

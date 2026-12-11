@@ -6,23 +6,37 @@ import {
   ArrowUp,
   Check,
   Copy,
+  DoorOpen,
   ShieldCheck,
   UserMinus,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
-import { formatShortDate, normaliseRole } from '../../lib/workspaceHelpers'
-import { ModalShell, RoleBadge } from '../ui/WorkspaceUI'
+import {
+  formatShortDate,
+  leaveWorkspaceMembership,
+  normaliseRole,
+} from '../../lib/workspaceHelpers'
+import {
+  LeaveWorkspaceModal,
+  ModalShell,
+  RoleBadge,
+} from '../ui/WorkspaceUI'
 
 export default function MembersPanel({
   workspace,
   members,
   currentRole,
+  currentUser,
   onMembersChange,
   onWorkspaceDeleted,
+  onWorkspaceLeft,
 }) {
   const [copied, setCopied] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [deletingWorkspace, setDeletingWorkspace] = useState(false)
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false)
+  const [leavingWorkspace, setLeavingWorkspace] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
   const [busyMemberId, setBusyMemberId] = useState(null)
   const [panelError, setPanelError] = useState('')
 
@@ -119,6 +133,29 @@ export default function MembersPanel({
       setConfirmDeleteOpen(false)
     } finally {
       setDeletingWorkspace(false)
+    }
+  }
+
+  const handleLeaveWorkspace = async () => {
+    if (!supabase || !currentUser?.id) return
+    setLeaveError('')
+    setLeavingWorkspace(true)
+    try {
+      const { error } = await leaveWorkspaceMembership(
+        supabase,
+        workspace.id,
+        currentUser.id,
+      )
+      if (error) {
+        setLeaveError(error.message || 'Unable to leave workspace.')
+        return
+      }
+      setConfirmLeaveOpen(false)
+      onWorkspaceLeft()
+    } catch {
+      setLeaveError('Unable to leave workspace right now.')
+    } finally {
+      setLeavingWorkspace(false)
     }
   }
 
@@ -298,6 +335,38 @@ export default function MembersPanel({
         </table>
       </div>
 
+      {/* Non-Owner Leave Workspace Card */}
+      {!isOwner && (
+        <div className="bg-[var(--td-card)] border border-[color:var(--td-line2)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <DoorOpen className="h-5 w-5 text-[var(--td-mute)] shrink-0 mt-0.5" />
+            <div>
+              <p className="td-mono-label text-[var(--td-mute)]">
+                Workspace Membership
+              </p>
+              <p className="mt-1 text-sm font-medium text-[var(--td-ink)]">
+                Leave this workspace
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--td-mute)]">
+                You will lose access to channels, tasks, and files unless you
+                rejoin with an invite code.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setLeaveError('')
+              setConfirmLeaveOpen(true)
+            }}
+            className="px-4 py-2.5 border border-[color:var(--td-red)] text-[var(--td-red-ink)] hover:bg-[var(--td-red)] hover:text-white td-mono-label text-xs shrink-0 transition-colors"
+          >
+            Leave Workspace
+          </button>
+        </div>
+      )}
+
       {/* Owner-only Danger Zone */}
       {isOwner && (
         <div className="bg-[var(--td-card)] border border-[color:var(--td-red)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -358,6 +427,16 @@ export default function MembersPanel({
             </button>
           </div>
         </ModalShell>
+      )}
+      {/* Confirm Leave Workspace Modal */}
+      {confirmLeaveOpen && (
+        <LeaveWorkspaceModal
+          workspaceName={workspace.name}
+          leaving={leavingWorkspace}
+          errorMsg={leaveError}
+          onClose={() => setConfirmLeaveOpen(false)}
+          onConfirm={handleLeaveWorkspace}
+        />
       )}
     </div>
   )

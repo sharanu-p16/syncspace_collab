@@ -31,6 +31,18 @@ export function sanitiseFileName(fileName) {
   return cleaned || 'file'
 }
 
+export function normaliseInviteCode(rawInput) {
+  const clean = String(rawInput || '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+  if (!clean) return ''
+  const withPrefix = clean.length === 4 ? `SYNC${clean}` : clean
+  if (withPrefix.startsWith('SYNC') && withPrefix.length > 4) {
+    return `SYNC-${withPrefix.slice(4)}`
+  }
+  return withPrefix
+}
+
 export function getInitials(name, fallbackEmail = '') {
   const cleaned = String(name || '').trim()
   if (cleaned) {
@@ -70,4 +82,16 @@ export function formatFileSize(bytes) {
   if (value < 1024) return `${value} B`
   if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export async function leaveWorkspaceMembership(
+  supabaseClient,
+  workspaceId,
+  userId,
+) {
+  return supabaseClient
+    .from('workspace_members')
+    .delete()
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', userId)
 }
