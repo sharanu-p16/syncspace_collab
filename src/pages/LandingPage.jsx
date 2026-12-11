@@ -308,6 +308,16 @@ const PILLARS = [
 const STATEMENT =
   'Distributed teams lose hours across scattered chats, untracked tasks, and misplaced files. SyncSpace organises real-time team channels, collaborative Kanban boards, and governed cloud storage into one calm workspace.'
 
+const SHOWCASE_PHOTO_PRIMARY =
+  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=85'
+const SHOWCASE_PHOTO_FALLBACK =
+  'https://images.unsplash.com/photo-1522199755839-a2bacb67c546?auto=format&fit=crop&w=1400&q=85'
+const SHOWCASE_PILLS = [
+  'REAL-TIME CHANNELS',
+  'KANBAN WORKFLOW',
+  'PRIVATE CLOUD VAULT',
+]
+
 const LEFT = [
   {
     kind: 'channel',
@@ -1126,15 +1136,9 @@ export default function LandingPage({
   const [sec, setSec] = React.useState(-1)
   const [ind, setInd] = React.useState({ x: 0, w: 0 })
   const [stuck, setStuck] = React.useState(false)
-  const [videoError, setVideoError] = React.useState(false)
-  const [demoError, setDemoError] = React.useState(false)
-  const demoVideoRef = React.useRef(null)
-
-  React.useEffect(() => {
-    if (demoVideoRef.current) {
-      demoVideoRef.current.playbackRate = 1.5
-    }
-  }, [])
+  const [showcasePhotoSrc, setShowcasePhotoSrc] = React.useState(
+    SHOWCASE_PHOTO_PRIMARY,
+  )
 
   const statement = STATEMENT.split(' ')
 
@@ -1600,78 +1604,45 @@ export default function LandingPage({
 
         <section id="td-preview" className="td-preview">
           <div className="td-wrap">
-            <p className="td-eyebrow td-mono" data-r="">
-              LIVE WORKSPACE PREVIEW
-            </p>
-            <h2
-              className="td-h2 td-h2-preview"
-              data-r=""
-              style={{ '--d': '0.08s' }}
-            >
-              Chat, Kanban, and File Vault in one flow.
-            </h2>
-            <div className="max-w-5xl mx-auto">
-              <div
-                className="td-browser"
-                data-r=""
-                style={{ '--d': '0.14s' }}
-              >
-                <div className="td-browser-bar">
-                  <div className="td-browser-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <span className="td-browser-url td-mono">
-                    syncspace.app/workspace/engineering
-                  </span>
-                  <span className="td-browser-status td-mono">
-                    <i className="td-dot-live" />
-                    Live Demo
-                  </span>
-                </div>
-                <div className="td-browser-body">
-                  {demoError ? (
-                    <div className="td-demo-fallback">
-                      <span className="td-demo-fallback-pill td-mono">
-                        <i className="td-dot-live" />
-                        Realtime Workspace Active
-                      </span>
-                      <p className="td-demo-fallback-title">
-                        Team channels, Kanban workflow, and private Cloud File
-                        Vault running in sync.
-                      </p>
-                      <p className="td-demo-fallback-sub">
-                        PostgreSQL RLS · Supabase Realtime · Signed Storage URLs
-                      </p>
-                    </div>
-                  ) : videoError ? (
-                    <img
-                      src="/demo.gif"
-                      alt="SyncSpace live collaboration demo"
-                      className="w-full h-auto block"
-                      onError={() => setDemoError(true)}
-                    />
-                  ) : (
-                    <video
-                      ref={demoVideoRef}
-                      src="/demo.mp4"
-                      poster="/demo.gif"
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      onLoadedMetadata={(e) => {
-                        e.currentTarget.playbackRate = 1.5
-                      }}
-                      onError={() => setVideoError(true)}
-                      className="w-full h-auto block bg-white"
-                      aria-label="SyncSpace live collaboration demo"
-                    />
-                  )}
-                </div>
+            <article className="td-showcase" data-r="">
+              <div className="td-showcase-media">
+                <img
+                  src={showcasePhotoSrc}
+                  alt="Distributed team collaborating on real-time channels, sprints, and shared files in SyncSpace"
+                  width="1400"
+                  height="788"
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => {
+                    if (showcasePhotoSrc !== SHOWCASE_PHOTO_FALLBACK) {
+                      setShowcasePhotoSrc(SHOWCASE_PHOTO_FALLBACK)
+                    }
+                  }}
+                  className="aspect-[16/9] w-full object-cover saturate-[0.9] contrast-[1.03] block"
+                />
               </div>
-            </div>
+              <div className="td-showcase-copy">
+                <div className="td-showcase-head">
+                  <p className="td-eyebrow td-mono">
+                    BUILT FOR DISTRIBUTED TEAMS
+                  </p>
+                  <h2 className="td-showcase-h">
+                    One calm workspace for real-time chat, shared sprints, and
+                    private files.
+                  </h2>
+                </div>
+                <ul
+                  className="td-showcase-pills"
+                  aria-label="Core workspace pillars"
+                >
+                  {SHOWCASE_PILLS.map((label) => (
+                    <li key={label} className="td-showcase-pill td-mono">
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -2059,18 +2030,14 @@ const CSS =
   '.td-flow,.td-preview,.td-steps,.td-numbers,.td-faq{padding:clamp(56px,10vh,110px) 0 0}' +
   '.td-eyebrow{color:var(--td-mute);font-size:10px}' +
   '.td-h2{margin-top:14px;max-width:16em;font-size:clamp(26px,2.9vw,40px);line-height:1.1;letter-spacing:-.03em;font-weight:500}' +
-  '.td-h2-preview{max-width:none}' +
-  '.td-browser{margin-top:32px;border:1px solid var(--td-line2);background:var(--td-card);box-shadow:0 30px 60px -30px rgba(60,30,10,.22)}' +
-  '.td-browser-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid var(--td-line);background:color-mix(in srgb,var(--td-page) 65%,var(--td-card))}' +
-  '.td-browser-dots{display:inline-flex;align-items:center;gap:6px}' +
-  '.td-browser-dots i{width:8px;height:8px;border-radius:50%;border:1px solid var(--td-line2);background:var(--td-page)}' +
-  '.td-browser-url{font-size:9.5px;color:var(--td-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-  '.td-browser-status{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;color:var(--td-green);white-space:nowrap}' +
-  '.td-browser-body{background:var(--td-page)}' +
-  '.td-demo-fallback{padding:clamp(44px,8vw,84px) 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--td-card)}' +
-  '.td-demo-fallback-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--td-line2);background:var(--td-page);font-size:9.5px;color:var(--td-ink)}' +
-  '.td-demo-fallback-title{font-size:clamp(16px,1.8vw,22px);font-weight:500;letter-spacing:-.02em;color:var(--td-ink)}' +
-  '.td-demo-fallback-sub{font-size:12.5px;color:var(--td-mute)}' +
+  '.td-showcase{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);border:1px solid var(--td-line2);background:var(--td-card)}' +
+  '.td-showcase-media{position:relative;overflow:hidden;border-right:1px solid var(--td-line);background:var(--td-page)}' +
+  '.td-showcase-copy{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:clamp(24px,3.2vw,38px);background:var(--td-card)}' +
+  '.td-showcase-head{display:flex;flex-direction:column;gap:14px}' +
+  '.td-showcase-h{font-size:clamp(20px,2.1vw,28px);line-height:1.18;letter-spacing:-.025em;font-weight:500;color:var(--td-ink)}' +
+  '.td-showcase-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:18px 0 0;border-top:1px solid var(--td-line);list-style:none}' +
+  '.td-showcase-pill{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--td-line2);background:var(--td-page);font-size:9.5px;color:var(--td-mute);white-space:nowrap}' +
+  '@media (min-width:981px){.td-showcase-media img{height:100%}}' +
   '.td-root [data-r]{opacity:0;transform:translateY(22px);transition:opacity .9s var(--td-ease) var(--d,0s),transform 1s var(--td-ease) var(--d,0s)}' +
   '.td-root [data-r].is-in{opacity:1;transform:translateY(0)}' +
   '.td-panel{position:relative;margin-top:36px;border:1px solid var(--td-line2);background:color-mix(in srgb,var(--td-card) 45%,transparent)}' +
@@ -2183,6 +2150,8 @@ const CSS =
   '@media (max-width:1180px){.td-ghost-4,.td-ghost-5{display:none}}' +
   '@media (max-width:980px){' +
   '.td-links,.td-nav-cta{display:none}.td-burger{display:block}' +
+  '.td-showcase{grid-template-columns:minmax(0,1fr)}' +
+  '.td-showcase-media{border-right:0;border-bottom:1px solid var(--td-line)}' +
   '.td-cols{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--td-line2)}' +
   '.td-col{border-bottom:1px solid var(--td-line2)}' +
   '.td-foot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.td-foot-grid>.td-logo{grid-column:1/-1}' +
