@@ -1126,7 +1126,15 @@ export default function LandingPage({
   const [sec, setSec] = React.useState(-1)
   const [ind, setInd] = React.useState({ x: 0, w: 0 })
   const [stuck, setStuck] = React.useState(false)
+  const [videoError, setVideoError] = React.useState(false)
   const [demoError, setDemoError] = React.useState(false)
+  const demoVideoRef = React.useRef(null)
+
+  React.useEffect(() => {
+    if (demoVideoRef.current) {
+      demoVideoRef.current.playbackRate = 1.5
+    }
+  }, [])
 
   const statement = STATEMENT.split(' ')
 
@@ -1602,48 +1610,66 @@ export default function LandingPage({
             >
               Chat, Kanban, and File Vault in one flow.
             </h2>
-            <div
-              className="td-browser"
-              data-r=""
-              style={{ '--d': '0.14s' }}
-            >
-              <div className="td-browser-bar">
-                <div className="td-browser-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <span className="td-browser-url td-mono">
-                  syncspace.app/workspace/engineering
-                </span>
-                <span className="td-browser-status td-mono">
-                  <i className="td-dot-live" />
-                  Live Demo
-                </span>
-              </div>
-              <div className="td-browser-body">
-                {demoError ? (
-                  <div className="td-demo-fallback">
-                    <span className="td-demo-fallback-pill td-mono">
-                      <i className="td-dot-live" />
-                      Realtime Workspace Active
-                    </span>
-                    <p className="td-demo-fallback-title">
-                      Team channels, Kanban workflow, and private Cloud File
-                      Vault running in sync.
-                    </p>
-                    <p className="td-demo-fallback-sub">
-                      PostgreSQL RLS · Supabase Realtime · Signed Storage URLs
-                    </p>
+            <div className="max-w-5xl mx-auto">
+              <div
+                className="td-browser"
+                data-r=""
+                style={{ '--d': '0.14s' }}
+              >
+                <div className="td-browser-bar">
+                  <div className="td-browser-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
                   </div>
-                ) : (
-                  <img
-                    src="/demo.gif"
-                    alt="SyncSpace live collaboration demo"
-                    className="w-full h-auto block"
-                    onError={() => setDemoError(true)}
-                  />
-                )}
+                  <span className="td-browser-url td-mono">
+                    syncspace.app/workspace/engineering
+                  </span>
+                  <span className="td-browser-status td-mono">
+                    <i className="td-dot-live" />
+                    Live Demo
+                  </span>
+                </div>
+                <div className="td-browser-body">
+                  {demoError ? (
+                    <div className="td-demo-fallback">
+                      <span className="td-demo-fallback-pill td-mono">
+                        <i className="td-dot-live" />
+                        Realtime Workspace Active
+                      </span>
+                      <p className="td-demo-fallback-title">
+                        Team channels, Kanban workflow, and private Cloud File
+                        Vault running in sync.
+                      </p>
+                      <p className="td-demo-fallback-sub">
+                        PostgreSQL RLS · Supabase Realtime · Signed Storage URLs
+                      </p>
+                    </div>
+                  ) : videoError ? (
+                    <img
+                      src="/demo.gif"
+                      alt="SyncSpace live collaboration demo"
+                      className="w-full h-auto block"
+                      onError={() => setDemoError(true)}
+                    />
+                  ) : (
+                    <video
+                      ref={demoVideoRef}
+                      src="/demo.mp4"
+                      poster="/demo.gif"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      onLoadedMetadata={(e) => {
+                        e.currentTarget.playbackRate = 1.5
+                      }}
+                      onError={() => setVideoError(true)}
+                      className="w-full h-auto block bg-white"
+                      aria-label="SyncSpace live collaboration demo"
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </div>

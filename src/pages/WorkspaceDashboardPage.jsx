@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
+  BarChart3,
   Check,
   Columns3,
   Copy,
@@ -35,11 +36,13 @@ import ChatPanel from '../components/chat/ChatPanel'
 import TaskBoard from '../components/tasks/TaskBoard'
 import FileVault from '../components/files/FileVault'
 import MembersPanel from '../components/members/MembersPanel'
+import AnalyticsAIPanel from '../components/analytics/AnalyticsAIPanel'
 
 const MODULE_ITEMS = [
   { key: 'board', label: 'Kanban Board', icon: Columns3 },
   { key: 'vault', label: 'File Vault', icon: FolderOpen },
   { key: 'members', label: 'Members & Roles', icon: Users },
+  { key: 'analytics', label: 'Analytics & AI', icon: BarChart3 },
 ]
 
 async function fetchWorkspaceMembers(
@@ -486,6 +489,12 @@ export default function WorkspaceDashboardPage() {
         title: 'Members & Roles',
       }
     }
+    if (activeView === 'analytics') {
+      return {
+        eyebrow: 'Workspace Intelligence',
+        title: 'Analytics & AI Insights',
+      }
+    }
     return {
       eyebrow: 'Real-Time Channel',
       title: activeChannel
@@ -499,6 +508,11 @@ export default function WorkspaceDashboardPage() {
   const getModuleCount = (key) => {
     if (key === 'board') return tasks.length
     if (key === 'vault') return files.length
+    if (key === 'analytics') {
+      return tasks.length > 0
+        ? `${Math.round((tasks.filter((t) => t.status === 'done').length / tasks.length) * 100)}%`
+        : 'AI'
+    }
     return members.length
   }
 
@@ -849,6 +863,19 @@ export default function WorkspaceDashboardPage() {
                 navigate('/workspaces', { replace: true })
               }
               onWorkspaceLeft={() => navigate('/workspaces', { replace: true })}
+            />
+          )}
+
+          {activeView === 'analytics' && (
+            <AnalyticsAIPanel
+              workspaceId={workspace.id}
+              workspace={workspace}
+              tasks={tasks}
+              files={files}
+              channels={channels}
+              members={members}
+              currentUser={currentUser}
+              onTasksChange={handleTasksChange}
             />
           )}
         </main>
